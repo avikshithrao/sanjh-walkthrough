@@ -91,8 +91,9 @@
   <button class="opt" id="tRoof" aria-pressed="true">Shell roofs <i>ON</i></button>
   <button class="opt" id="tTrees" aria-pressed="true">Trees <i>ON</i></button>
   <button class="opt" id="tLabels" aria-pressed="true">Labels <i>ON</i></button>
-  <button class="opt" id="tShadow" aria-pressed="false">Shadows <i>OFF</i></button>
-  <label class="range">Light angle<input type="range" id="sun" min="0" max="100" value="38"></label>
+  <button class="opt" id="tShadow" aria-pressed="true">Shadows <i>ON</i></button>
+  <button class="opt" id="tAO" aria-pressed="true">Ambient occlusion <i>ON</i></button>
+  <label class="range">Light angle<input type="range" id="sun" min="0" max="100" value="30"></label>
 </div>
 <div id="cross"></div>
 <div id="keys">Drag to orbit · Right-drag to pan · Double-click to walk there</div>
@@ -110,40 +111,54 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const EYE = 1.6, STEP = 0.55, RADIUS = 0.3;
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.xr.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const sky = new THREE.Color(0xf1e6e2);
-scene.background = null; scene.fog = new THREE.Fog(sky, 220, 950);
+const sky = new THREE.Color(0xe6ecef);
+scene.background = sky; scene.fog = new THREE.Fog(sky, 260, 1100);
+const dome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x86a9cc) }, mid: { value: new THREE.Color(0xc9d9e6) }, bot: { value: new THREE.Color(0xeef1f0) } },
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.0 ? mix(mid, top, pow(clamp(h,0.0,1.0),0.6)) : bot; c = mix(bot, c, smoothstep(-0.02, 0.18, h)); gl_FragColor = vec4(c,1.0); }'
+}));
+dome.renderOrder = -1; dome.frustumCulled = false;
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.08, 3000);
-const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig); scene.add(dome);
 
-const hemi = new THREE.HemisphereLight(0xeef3ff, 0xb59f86, 1.5); scene.add(hemi); scene.add(new THREE.AmbientLight(0xfff4e6, 0.55));
-const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); scene.add(sun); scene.add(sun.target); const sunOff = new THREE.Vector3();
+const hemi = new THREE.HemisphereLight(0xdfeaf6, 0x7a6a52, 0.75); scene.add(hemi);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.3;
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.2); sun.castShadow = true; scene.add(sun); scene.add(sun.target); const sunOff = new THREE.Vector3();
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 1, far: 800 });
+Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 1, far: 900 });
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
 function setSun(v) { // v 0..100 : morning (east) -> evening (west), always from the south-ish
   const a = (v / 100) * Math.PI; // azimuth sweep
-  const elev = 0.25 + Math.sin(a) * 0.75;
+  const elev = 0.16 + Math.sin(a) * 0.42;
   const dir = new THREE.Vector3(Math.cos(a) * 1.0, elev * 1.4, 0.6).normalize();
   sunOff.copy(dir).multiplyScalar(400); sun.position.copy(sunOff); sun.target.position.set(0, 0, 0);
-  sun.intensity = 1.2 + elev * 1.6;
+  sun.intensity = 3.2 + elev * 1.5;
 }
-setSun(38);
+setSun(30);
 
 // orbit controls
 const orbit = new OrbitControls(camera, renderer.domElement);
@@ -155,10 +170,10 @@ const draco = new DRACOLoader().setDecoderPath('./lib/three/examples/jsm/libs/dr
 const loader = new GLTFLoader().setDRACOLoader(draco);
 const walkables = [], blockers = [], roofs = [], trees = [];
 const isTree = n => /Conifer|Broadleaf|canopies|Trunks|foliage|Flowers|Reeds/i.test(n);
-const isRoof = n => /^BLK_Shell (soffit|roof)|^PAV_Shell (roofs|soffits)/.test(n);
+const isRoof = n => /BLK.Shell.(soffit|roof)|PAV.Shell.(roofs|soffits)/.test(n);
 const noCollide = n => /Glazing|glass|Water|Reeds|Flowers|foliage|canopies|Conifers|Broadleaf|Mullion|Sanitary|Doors|railings/i.test(n);
 const [gltf, meta] = await Promise.all([
-  new Promise((res, rej) => loader.load('campus.glb', res, e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); document.querySelector('#load .bar i').style.width = p + '%'; document.getElementById('lt').textContent = 'Loading model ' + p + '%'; } }, rej)),
+  new Promise((res, rej) => loader.load('campus_r.glb', res, e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); document.querySelector('#load .bar i').style.width = p + '%'; document.getElementById('lt').textContent = 'Loading model ' + p + '%'; } }, rej)),
   fetch('scene.json').then(r => r.json())
 ]);
 document.getElementById('lt').textContent = 'Preparing walk surfaces';
@@ -169,13 +184,14 @@ gltf.scene.traverse(o => {
   if (!o.isMesh) return;
   const n = o.name || o.parent?.name || '';
   const m = o.material;
-  if (m.transparent || m.opacity < 1) { m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
+  if (m.transparent || m.opacity < 1) { m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; o.castShadow = false; }
   else m.side = THREE.DoubleSide;
-  m.envMapIntensity = 0.6;
-  o.castShadow = !/terrain/i.test(n); o.receiveShadow = true;
+  if (m.map) { m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
+  if (/Glass|Glazing/i.test(n) || /Glass/i.test(m.name)) { m.color.set(0x4d6066); m.opacity = 0.32; m.roughness = 0.04; m.metalness = 0.0; m.envMapIntensity = 1.0; m.transparent = true; m.depthWrite = false; }
+  o.castShadow = !(m.transparent); o.receiveShadow = true;
   o.geometry.computeBoundsTree();
   if (isRoof(n)) roofs.push(o);
-  if (isTree(n)) { trees.push(o); m.color.lerp(new THREE.Color(0x7d8f5a), 0.35); }
+  if (isTree(n)) trees.push(o);
   if (!noCollide(n)) { walkables.push(o); blockers.push(o); }
 });
 scene.add(gltf.scene);
@@ -355,6 +371,7 @@ document.getElementById('tRoof').onclick = () => toggleRoof();
 document.getElementById('tTrees').onclick = () => { const on = !isOn('tTrees'); trees.forEach(t => t.visible = on); setOpt('tTrees', on); };
 document.getElementById('tLabels').onclick = () => { const on = !isOn('tLabels'); labelGroup.visible = on; setOpt('tLabels', on); };
 document.getElementById('tShadow').onclick = () => setShadows(!isOn('tShadow'));
+document.getElementById('tAO').onclick = () => { useAO = !useAO; setOpt('tAO', useAO); };
 function toggleUI() { const c = document.body.classList.toggle('clean'); document.getElementById('hideui').textContent = c ? 'Show panels' : 'Hide panels'; }
 document.getElementById('hideui').onclick = toggleUI;
 document.getElementById('sun').oninput = e => setSun(+e.target.value);
@@ -377,9 +394,9 @@ renderer.xr.addEventListener('sessionstart', () => {
   // keep current place: if in orbit, drop to ground below the orbit target
   if (mode === 'orbit') { feet.copy(orbit.target); dropToGround(feet); const d = orbit.target.clone().sub(camera.position); yaw = Math.atan2(-d.x, -d.z); }
   mode = 'walk'; camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); orbit.enabled = false;
-  setShadows(false); scene.background = sky; scene.fog.near = 120; scene.fog.far = 700;
+  sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } scene.fog.near = 160; scene.fog.far = 800;
 });
-renderer.xr.addEventListener('sessionend', () => { scene.background = null; scene.fog.near = 220; scene.fog.far = 950; camera.position.set(feet.x, feet.y + EYE, feet.z); rig.position.set(0,0,0); rig.rotation.set(0,0,0); setMode('orbit'); });
+renderer.xr.addEventListener('sessionend', () => { sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } scene.fog.near = 260; scene.fog.far = 1100; camera.position.set(feet.x, feet.y + EYE, feet.z); rig.position.set(0,0,0); rig.rotation.set(0,0,0); setMode('orbit'); });
 function handleXR(dt) {
   const session = renderer.xr.getSession(); if (!session) return;
   let mx = 0, mz = 0, turn = 0, rise = 0, fly = vrFly;
@@ -403,6 +420,15 @@ function handleXR(dt) {
   rig.position.copy(feet); rig.rotation.set(0, yaw, 0);
 }
 
+// ------------- post: ambient occlusion (desktop only; WebXR renders direct) -------------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 2.0, scale: 1.0, samples: 12 });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+gtao.blendIntensity = 1.0;
+composer.addPass(gtao); composer.addPass(new OutputPass());
+let useAO = true;
 // ------------- loop -------------
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -424,10 +450,16 @@ renderer.setAnimationLoop(() => {
   const eye = new THREE.Vector3(); camera.getWorldPosition(eye);
   if (renderer.shadowMap.enabled) { sun.target.position.set(eye.x, 0, eye.z); sun.position.copy(sun.target.position).add(sunOff); }
   updateLabels(eye);
-  renderer.render(scene, camera);
+  dome.position.copy(eye);
+  if (renderer.shadowMap.enabled) {
+    const r = (mode === 'orbit' && !renderer.xr.isPresenting) ? 170 : 55;
+    if (sun.shadow.camera.right !== r) { Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); }
+  }
+  if (useAO && !renderer.xr.isPresenting) composer.render(); else renderer.render(scene, camera);
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__dbg = { scene, camera, goView, setMode, feet, roofs, moveFeet, get yaw() { return yaw; } };
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+window.__render = () => { updateLabels(camera.getWorldPosition(new THREE.Vector3())); if (useAO) composer.render(); else renderer.render(scene, camera); };
+window.__dbg = { renderer, gtao, orbit,  scene, camera, goView, setMode, feet, roofs, moveFeet, get yaw() { return yaw; } };
 </script>
 </body>
 </html>
