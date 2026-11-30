@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sānjh Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#151311; --ink-2:rgba(21,19,17,.62); --paper:#fbf9f5; --paper-2:#f3f0ea; --red:#d92e18;
+    --lift:0 0 0 1px rgba(58,36,20,.10), 0 1px 1px rgba(58,36,20,.05), 0 2px 4px -1px rgba(58,36,20,.06), 0 12px 24px -12px rgba(58,36,20,.18);
+    --sans:"Geist", ui-sans-serif, system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper:#1d1b19; --paper-2:#2a2623; --ink:#f3f0ea; --ink-2:rgba(243,240,234,.62); } }
+  :root[data-theme="dark"] { --paper:#1d1b19; --paper-2:#2a2623; --ink:#f3f0ea; --ink-2:rgba(243,240,234,.62); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; font-family:var(--sans); color:#151311;
+    background:linear-gradient(180deg,#c4ceda 0%,#dcd9e2 22%,#f3e4e1 42%,#f6efe9 58%,#f8f6f2 100%); }
+  canvas { display:block; }
+  button { font:inherit; }
+
+  header { position:fixed; top:16px; left:24px; right:24px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none; z-index:3; }
+  header > * { pointer-events:auto; }
+  .mark { font-weight:600; font-size:19px; letter-spacing:-.02em; text-transform:uppercase; color:#151311; line-height:1; justify-self:start; }
+  .mark b { color:var(--red); font-weight:600; }
+  .mark small { display:block; font:500 10px/1 var(--mono); letter-spacing:.08em; color:rgba(21,19,17,.62); margin-top:6px; }
+  .seg { display:flex; padding:4px; gap:2px; background:#151311; border-radius:7px;
+    box-shadow:0 0 0 1px #151311, inset 0 1px 0 rgba(255,255,255,.1), 0 4px 12px -4px rgba(58,36,20,.3); }
+  .seg button { background:none; border:0; border-radius:5px; padding:5px 12px; font:500 12px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:rgba(243,240,234,.55); cursor:pointer; }
+  .seg button:hover { color:#f3f0ea; }
+  .seg button.on { color:#f3f0ea; background:rgba(255,255,255,.12); }
+  .vr { justify-self:end; border:0; border-radius:8.6px; padding:9px 14px; font:500 12px var(--sans); letter-spacing:.03em; text-transform:uppercase; color:#fff; cursor:pointer;
+    background:var(--red) linear-gradient(rgba(255,255,255,.16), transparent 55%, rgba(190,42,24,.3));
+    box-shadow:0 0 0 1px rgba(190,42,24,.8), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 #a32917, 0 4px 12px -4px rgba(190,42,24,.5); }
+  .vr[hidden] { display:none; }
+  .right { justify-self:end; display:flex; gap:8px; align-items:center; }
+  .ghost { border:0; border-radius:8.6px; padding:9px 12px; font:500 12px var(--sans); letter-spacing:.03em; text-transform:uppercase; color:#151311; cursor:pointer; background:#fbf9f5; box-shadow:var(--lift); }
+  body.clean #views, body.clean #opts, body.clean #keys { display:none; }
+
+  .card { background:var(--paper); color:var(--ink); border-radius:10px; box-shadow:var(--lift); }
+  #views { position:fixed; left:24px; bottom:24px; width:290px; max-height:calc(100% - 112px); overflow:auto; padding:6px; z-index:2; }
+  .grp { font:500 10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); padding:10px 10px 6px; }
+  .vbtn { display:flex; gap:12px; align-items:baseline; width:100%; text-align:left; background:none; border:0; border-radius:6px; padding:7px 10px; font-size:14px; cursor:pointer; color:var(--ink); }
+  .vbtn span { font:500 11px var(--mono); color:var(--ink-2); width:16px; flex:none; }
+  .vbtn:hover { background:var(--paper-2); }
+  .vbtn.on { background:var(--ink); color:var(--paper); } .vbtn.on span { color:inherit; opacity:.6; }
+
+  #opts { position:fixed; right:24px; bottom:24px; padding:6px; display:flex; flex-direction:column; gap:2px; width:200px; z-index:2; }
+  .opt { display:flex; justify-content:space-between; align-items:center; background:none; border:0; border-radius:6px; padding:7px 10px; font-size:13px; cursor:pointer; color:var(--ink); }
+  .opt:hover { background:var(--paper-2); }
+  .opt i { font:500 10px var(--mono); letter-spacing:.06em; color:var(--ink-2); font-style:normal; }
+  .opt[aria-pressed="true"] i { color:var(--red); }
+  .range { display:block; padding:8px 10px 6px; font-size:13px; }
+  .range input { display:block; width:100%; accent-color:var(--red); margin:8px 0 0; }
+
+  #keys { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); font:500 11px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ink); background:var(--paper); border-radius:6px; padding:7px 12px; box-shadow:var(--lift); pointer-events:none; white-space:nowrap; }
+  #cross { position:fixed; left:50%; top:50%; width:4px; height:4px; margin:-2px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.35); display:none; pointer-events:none; }
+
+  #load { position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; justify-content:flex-end; padding:48px; gap:18px;
+    background:linear-gradient(180deg,#c4ceda 0%,#f3e4e1 45%,#f8f6f2 75%); color:#151311; }
+  #load h1 { font-weight:400; font-size:clamp(36px,6vw,60px); letter-spacing:-.05em; line-height:1; margin:0; max-width:13ch; }
+  #load p { margin:0; color:rgba(21,19,17,.62); max-width:42ch; }
+  #load .bar { height:1px; background:rgba(21,19,17,.15); max-width:520px; } #load .bar i { display:block; height:1px; width:0; background:#151311; transition:width .2s; }
+  #load .pct { font:500 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+
+  @media (max-width:1100px) { #keys { display:none; } }
+  @media (max-width:720px) {
+    header { left:16px; right:16px; top:12px; grid-template-columns:auto 1fr auto; gap:10px; } .mark small { display:none; } .seg { justify-self:center; }
+    #views { left:16px; right:16px; width:auto; bottom:16px; max-height:38%; }
+    #opts { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="load">
+  <h1>Sānjh: The Himalayan Bio-cultural Commons</h1>
+  <p>The Mountain Responds. The site and six blocks at true scale, for a walkthrough.</p>
+  <div class="bar"><i></i></div>
+  <div class="pct" id="lt">Loading model 0%</div>
+</div>
+<header>
+  <div class="mark">Sānjh<b>.</b><small>THE MOUNTAIN RESPONDS</small></div>
+  <div class="seg" role="group" aria-label="Navigation mode">
+    <button id="mOrbit" class="on">Orbit</button><button id="mWalk">Walk</button><button id="mFly">Fly</button>
+  </div>
+  <div class="right"><button class="ghost" id="hideui">Hide panels</button><button class="vr" id="vrbtn" hidden>Enter VR</button></div>
+</header>
+<nav id="views" class="card" aria-label="Viewpoints"></nav>
+<div id="opts" class="card">
+  <button class="opt" id="tRoof" aria-pressed="true">Shell roofs <i>ON</i></button>
+  <button class="opt" id="tTrees" aria-pressed="true">Trees <i>ON</i></button>
+  <button class="opt" id="tLabels" aria-pressed="true">Labels <i>ON</i></button>
+  <button class="opt" id="tShadow" aria-pressed="false">Shadows <i>OFF</i></button>
+  <label class="range">Light angle<input type="range" id="sun" min="0" max="100" value="38"></label>
+</div>
+<div id="cross"></div>
+<div id="keys">Drag to orbit · Right-drag to pan · Double-click to walk there</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const EYE = 1.6, STEP = 0.55, RADIUS = 0.3;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.xr.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const sky = new THREE.Color(0xf1e6e2);
+scene.background = null; scene.fog = new THREE.Fog(sky, 220, 950);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.08, 3000);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+
+const hemi = new THREE.HemisphereLight(0xeef3ff, 0xb59f86, 1.5); scene.add(hemi); scene.add(new THREE.AmbientLight(0xfff4e6, 0.55));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.4); scene.add(sun); scene.add(sun.target); const sunOff = new THREE.Vector3();
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 1, far: 800 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
+function setSun(v) { // v 0..100 : morning (east) -> evening (west), always from the south-ish
+  const a = (v / 100) * Math.PI; // azimuth sweep
+  const elev = 0.25 + Math.sin(a) * 0.75;
+  const dir = new THREE.Vector3(Math.cos(a) * 1.0, elev * 1.4, 0.6).normalize();
+  sunOff.copy(dir).multiplyScalar(400); sun.position.copy(sunOff); sun.target.position.set(0, 0, 0);
+  sun.intensity = 1.2 + elev * 1.6;
+}
+setSun(38);
+
+// orbit controls
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true; orbit.dampingFactor = 0.08; orbit.maxPolarAngle = Math.PI * 0.495;
+camera.position.set(-160, 110, -150); orbit.target.set(0, 20, 0); orbit.update();
+
+// ------------- load -------------
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
+const walkables = [], blockers = [], roofs = [], trees = [];
+const isTree = n => /Conifer|Broadleaf|canopies|Trunks|foliage|Flowers|Reeds/i.test(n);
+const isRoof = n => /^BLK_Shell (soffit|roof)|^PAV_Shell (roofs|soffits)/.test(n);
+const noCollide = n => /Glazing|glass|Water|Reeds|Flowers|foliage|canopies|Conifers|Broadleaf|Mullion|Sanitary|Doors|railings/i.test(n);
+const [gltf, meta] = await Promise.all([
+  new Promise((res, rej) => loader.load('campus.glb', res, e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); document.querySelector('#load .bar i').style.width = p + '%'; document.getElementById('lt').textContent = 'Loading model ' + p + '%'; } }, rej)),
+  fetch('scene.json').then(r => r.json())
+]);
+document.getElementById('lt').textContent = 'Preparing walk surfaces';
+await document.fonts.load('500 40px Geist').catch(() => {});
+await document.fonts.load('500 40px "Geist Mono"').catch(() => {});
+await new Promise(r => setTimeout(r, 30));
+gltf.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const n = o.name || o.parent?.name || '';
+  const m = o.material;
+  if (m.transparent || m.opacity < 1) { m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
+  else m.side = THREE.DoubleSide;
+  m.envMapIntensity = 0.6;
+  o.castShadow = !/terrain/i.test(n); o.receiveShadow = true;
+  o.geometry.computeBoundsTree();
+  if (isRoof(n)) roofs.push(o);
+  if (isTree(n)) { trees.push(o); m.color.lerp(new THREE.Color(0x7d8f5a), 0.35); }
+  if (!noCollide(n)) { walkables.push(o); blockers.push(o); }
+});
+scene.add(gltf.scene);
+document.getElementById('load').remove();
+
+// ------------- labels -------------
+const labelGroup = new THREE.Group(); scene.add(labelGroup);
+const LS = { bldg: { f: 40, s: 0.06, far: 900, dark: true }, fac: { f: 30, s: 0.035, far: 180 },
+  room: { f: 30, s: 0, far: 25 }, lvl: { f: 26, s: 0, far: 18, mono: true }, entry: { f: 26, s: 0, far: 60, mono: true } };
+const labelSprites = [];
+for (const l of meta.labels) {
+  const st = LS[l.k]; const cv = document.createElement('canvas'); const ctx = cv.getContext('2d');
+  const txt = st.mono ? l.t.toUpperCase() : l.t;
+  const font = st.mono ? `500 ${st.f}px "Geist Mono", monospace` : `500 ${st.f}px Geist, system-ui, sans-serif`; ctx.font = font;
+  const pad = st.f * 0.6, w = Math.ceil(ctx.measureText(txt).width + pad * 2), h = Math.ceil(st.f * 1.7);
+  cv.width = w; cv.height = h; ctx.font = font;
+  ctx.fillStyle = st.dark ? '#151311' : 'rgba(251,249,245,.94)'; ctx.beginPath(); ctx.roundRect(0, 0, w, h, h * 0.22); ctx.fill();
+  if (!st.dark) { ctx.strokeStyle = 'rgba(58,36,20,.14)'; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.fillStyle = st.dark ? '#f3f0ea' : '#151311'; ctx.textBaseline = 'middle'; ctx.fillText(txt, pad, h / 2 + 1);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: l.k !== 'bldg', transparent: true, fog: false }));
+  sp.position.fromArray(l.p); if (l.k === 'room' || l.k === 'lvl') sp.position.y += 1.7;
+  sp.userData = { w, h, st, k: l.k }; sp.renderOrder = 10;
+  labelGroup.add(sp); labelSprites.push(sp);
+}
+const _v = new THREE.Vector3();
+function updateLabels(eye) {
+  for (const sp of labelSprites) {
+    const d = sp.position.distanceTo(eye); const st = sp.userData.st;
+    sp.visible = d < st.far && !(sp.userData.k === 'bldg' && d < 45);
+    if (!sp.visible) continue;
+    // constant-ish screen size for building labels, world size for room tags
+    const k = sp.userData.k === 'bldg' || sp.userData.k === 'fac' ? Math.max(d, 12) * (sp.userData.k === 'bldg' ? 0.013 : 0.010) : ({ room: 0.2, lvl: 0.14, entry: 0.28 })[sp.userData.k];
+    sp.scale.set(sp.userData.w / sp.userData.h * k * 2, k * 2, 1);
+  }
+}
+
+// ------------- physics helpers -------------
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+const DOWN = new THREE.Vector3(0, -1, 0);
+function groundAt(x, y, z, up = STEP) { // y = current feet height; returns floor height or null
+  ray.set(_v.set(x, y + up, z), DOWN); ray.far = 60;
+  const h = ray.intersectObjects(walkables, false)[0];
+  return h ? h.point.y : null;
+}
+function blocked(pos, dir, dist) {
+  for (const hgt of [0.75, 1.35]) {
+    ray.set(_v.set(pos.x, pos.y + hgt, pos.z), dir); ray.far = dist + RADIUS;
+    if (ray.intersectObjects(blockers, false).length) return true;
+  }
+  return false;
+}
+// feet position for walk mode lives in `feet`
+const feet = new THREE.Vector3(); let vy = 0;
+let mode = 'orbit', yaw = 0, pitch = 0;
+
+function moveFeet(dx, dz, dt, flying, dy = 0) {
+  const len = Math.hypot(dx, dz);
+  if (flying) { feet.x += dx; feet.z += dz; feet.y += dy; return; }
+  if (len > 1e-6) {
+    const dir = new THREE.Vector3(dx / len, 0, dz / len);
+    if (!blocked(feet, dir, len)) { feet.x += dx; feet.z += dz; }
+    else { // slide along axes
+      const ax = new THREE.Vector3(Math.sign(dx), 0, 0), az = new THREE.Vector3(0, 0, Math.sign(dz));
+      if (Math.abs(dx) > 1e-6 && !blocked(feet, ax, Math.abs(dx))) feet.x += dx;
+      else if (Math.abs(dz) > 1e-6 && !blocked(feet, az, Math.abs(dz))) feet.z += dz;
+    }
+  }
+  const g = groundAt(feet.x, feet.y, feet.z);
+  if (g === null) { vy = 0; return; }
+  if (g >= feet.y - 0.05) { feet.y += Math.min(g - feet.y, 8 * dt + 0.08); vy = 0; } // step up smoothly
+  else { vy -= 9.8 * dt; feet.y = Math.max(g, feet.y + vy * dt); if (feet.y === g) vy = 0; }
+}
+function dropToGround(p) {
+  const g = groundAt(p.x, p.y, p.z, 3) ?? groundAt(p.x, p.y + 50, p.z, 0);
+  if (g !== null) p.y = g;
+}
+
+// ------------- modes -------------
+const hud = document.getElementById('keys'), cross = document.getElementById('cross');
+function setMode(m, keepFeet = false) {
+  const prevMode = mode; mode = m;
+  for (const [id, mm] of [['mOrbit', 'orbit'], ['mWalk', 'walk'], ['mFly', 'fly']]) document.getElementById(id).classList.toggle('on', mm === m);
+  orbit.enabled = m === 'orbit';
+  if (m !== 'orbit') {
+    if (keepFeet) { /* feet already set by caller */ }
+    else if (prevMode === 'orbit' && !renderer.xr.isPresenting) {
+      // derive feet from the current camera
+      feet.copy(camera.position); feet.y -= EYE;
+      const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); yaw = e.y; pitch = e.x;
+      if (m === 'walk') dropToGround(feet);
+    } else if (m === 'walk' && prevMode !== 'walk') dropToGround(feet);
+  } else {
+    // back to orbit: put camera where the eye is
+    if (!renderer.xr.isPresenting) {
+      const eye = new THREE.Vector3(); camera.getWorldPosition(eye);
+      rig.position.set(0, 0, 0); camera.position.copy(eye);
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+      orbit.target.copy(eye).addScaledVector(fwd, 20); camera.rotation.set(0, 0, 0);
+      camera.lookAt(orbit.target); orbit.update();
+    }
+    document.exitPointerLock?.();
+  }
+  hud.textContent = { orbit: 'Drag to orbit · Right-drag to pan · Double-click to walk there', walk: 'Click to look · WASD move · Shift run · Esc release', fly: 'Click to look · WASD move · E up · Q down' }[m];
+}
+document.getElementById('mOrbit').onclick = () => setMode('orbit');
+document.getElementById('mWalk').onclick = () => setMode('walk');
+document.getElementById('mFly').onclick = () => setMode('fly');
+
+// viewpoints
+const vbox = document.getElementById('views');
+meta.views[0].p = [-160, 110, -150]; meta.views[0].t = [0, 20, 0];
+const shortName = n => n.replace(/ \((inside|outside, downhill)\)$/, '').replace('Arrival: Entry kiosk', 'Arrival at the entry kiosk');
+let lastGrp = '';
+meta.views.forEach((v, i) => {
+  const grp = i < 2 ? 'Site' : /inside/.test(v.n) ? 'Walk inside' : 'Blocks from downhill';
+  if (grp !== lastGrp) { const g = document.createElement('div'); g.className = 'grp'; g.textContent = grp; vbox.appendChild(g); lastGrp = grp; }
+  const b = document.createElement('button'); b.className = 'vbtn';
+  b.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>`; b.append(shortName(v.n));
+  b.onclick = () => goView(i); vbox.appendChild(b); v.btn = b;
+});
+let curView = 0;
+function goView(i) {
+  i = (i + meta.views.length) % meta.views.length; curView = i;
+  const v = meta.views[i]; meta.views.forEach(w => w.btn.classList.toggle('on', w === v));
+  const xr = renderer.xr.isPresenting;
+  if (v.mode === 'walk') {
+    feet.fromArray(v.p); dropToGround(feet);
+    const d = new THREE.Vector3().fromArray(v.look).sub(feet); yaw = Math.atan2(-d.x, -d.z); pitch = 0;
+    if (!xr) setMode('walk', true); else { mode = 'walk'; vrFly = false; }
+  } else if (xr) { // in VR an aerial view becomes a floating fly position
+    feet.fromArray(v.p); feet.y -= EYE; vrFly = true;
+    const d = new THREE.Vector3().fromArray(v.t).sub(feet); yaw = Math.atan2(-d.x, -d.z);
+  } else {
+    setMode('orbit'); rig.position.set(0, 0, 0); camera.position.fromArray(v.p); orbit.target.fromArray(v.t); orbit.update();
+  }
+}
+
+// double click -> walk there
+renderer.domElement.addEventListener('dblclick', e => {
+  if (mode !== 'orbit') return;
+  const m = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(m, camera); ray.far = 3000;
+  const h = ray.intersectObjects(walkables, false)[0]; if (!h) return;
+  const d = h.point.clone().sub(camera.position); yaw = Math.atan2(-d.x, -d.z); pitch = 0;
+  feet.copy(h.point); setModeWalkAt();
+});
+function setModeWalkAt() { setMode('walk', true); }
+
+// keyboard + mouse look
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyR') toggleRoof();
+  if (e.code === 'KeyH') toggleUI();
+  if (/^Digit[1-9]$/.test(e.code)) goView(+e.code.slice(5) - 1);
+});
+addEventListener('keyup', e => keys[e.code] = false);
+renderer.domElement.addEventListener('click', () => { if (mode !== 'orbit' && !renderer.xr.isPresenting) renderer.domElement.requestPointerLock(); });
+document.addEventListener('pointerlockchange', () => cross.style.display = document.pointerLockElement ? 'block' : 'none');
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  yaw -= e.movementX * 0.0022; pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * 0.0022));
+});
+// touch drag look in walk mode (phones / tablets)
+let touch = null;
+renderer.domElement.addEventListener('touchstart', e => { if (mode !== 'orbit') touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, n: e.touches.length }; }, { passive: true });
+renderer.domElement.addEventListener('touchmove', e => { if (!touch || mode === 'orbit') return; const t = e.touches[0]; yaw -= (t.clientX - touch.x) * 0.004; pitch = Math.max(-1.4, Math.min(1.4, pitch - (t.clientY - touch.y) * 0.004)); touch.x = t.clientX; touch.y = t.clientY; touch.n = e.touches.length; }, { passive: true });
+renderer.domElement.addEventListener('touchend', () => touch = null);
+
+// toggles
+function setOpt(id, on) { const el = document.getElementById(id); el.setAttribute('aria-pressed', on); el.querySelector('i').textContent = on ? 'ON' : 'OFF'; }
+const isOn = id => document.getElementById(id).getAttribute('aria-pressed') === 'true';
+function toggleRoof(v) { const on = v ?? !roofs[0].visible; roofs.forEach(r => r.visible = on); setOpt('tRoof', on); }
+function setShadows(on) { renderer.shadowMap.enabled = sun.castShadow = on; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); setOpt('tShadow', on); }
+document.getElementById('tRoof').onclick = () => toggleRoof();
+document.getElementById('tTrees').onclick = () => { const on = !isOn('tTrees'); trees.forEach(t => t.visible = on); setOpt('tTrees', on); };
+document.getElementById('tLabels').onclick = () => { const on = !isOn('tLabels'); labelGroup.visible = on; setOpt('tLabels', on); };
+document.getElementById('tShadow').onclick = () => setShadows(!isOn('tShadow'));
+function toggleUI() { const c = document.body.classList.toggle('clean'); document.getElementById('hideui').textContent = c ? 'Show panels' : 'Hide panels'; }
+document.getElementById('hideui').onclick = toggleUI;
+document.getElementById('sun').oninput = e => setSun(+e.target.value);
+
+// ------------- VR -------------
+const vrbtn = document.getElementById('vrbtn');
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrbtn.hidden = !ok; }).catch(() => {});
+let xrSession = null;
+vrbtn.onclick = async () => {
+  if (xrSession) { xrSession.end(); return; }
+  xrSession = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+  xrSession.addEventListener('end', () => { xrSession = null; vrbtn.textContent = 'Enter VR'; });
+  renderer.xr.setReferenceSpaceType('local-floor');
+  await renderer.xr.setSession(xrSession); vrbtn.textContent = 'Exit VR';
+};
+const cf = new XRControllerModelFactory();
+const ctrls = [0, 1].map(i => { const g = renderer.xr.getControllerGrip(i); g.add(cf.createControllerModel(g)); rig.add(g); return g; });
+let snapReady = true, btnPrev = {}, vrFly = false;
+renderer.xr.addEventListener('sessionstart', () => {
+  // keep current place: if in orbit, drop to ground below the orbit target
+  if (mode === 'orbit') { feet.copy(orbit.target); dropToGround(feet); const d = orbit.target.clone().sub(camera.position); yaw = Math.atan2(-d.x, -d.z); }
+  mode = 'walk'; camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); orbit.enabled = false;
+  setShadows(false); scene.background = sky; scene.fog.near = 120; scene.fog.far = 700;
+});
+renderer.xr.addEventListener('sessionend', () => { scene.background = null; scene.fog.near = 220; scene.fog.far = 950; camera.position.set(feet.x, feet.y + EYE, feet.z); rig.position.set(0,0,0); rig.rotation.set(0,0,0); setMode('orbit'); });
+function handleXR(dt) {
+  const session = renderer.xr.getSession(); if (!session) return;
+  let mx = 0, mz = 0, turn = 0, rise = 0, fly = vrFly;
+  for (const src of session.inputSources) {
+    const gp = src.gamepad; if (!gp) continue;
+    const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0], gp.axes[1]];
+    const b = gp.buttons.map(x => x.pressed); const prev = btnPrev[src.handedness] || [];
+    if (src.handedness === 'left') { mx = ax[0]; mz = ax[1]; if (b[1] && !prev[1]) { vrFly = !vrFly; } fly = vrFly; if (b[4] && !prev[4]) toggleRoof(); }
+    if (src.handedness === 'right') { turn = ax[0]; rise = -ax[1]; if (b[4] && !prev[4]) goView(curView + 1); if (b[5] && !prev[5]) goView(curView - 1); }
+    btnPrev[src.handedness] = b;
+  }
+  if (Math.abs(turn) > 0.6) { if (snapReady) { yaw -= Math.sign(turn) * Math.PI / 6; snapReady = false; } } else if (Math.abs(turn) < 0.3) snapReady = true;
+  // movement along head direction
+  const q = new THREE.Quaternion(); camera.getWorldQuaternion(q);
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q); right.y = 0; right.normalize();
+  const sp = fly ? 6 : 1.8;
+  const dx = (fwd.x * -mz + right.x * mx) * sp * dt, dz = (fwd.z * -mz + right.z * mx) * sp * dt;
+  const dead = Math.hypot(mx, mz) < 0.15;
+  moveFeet(dead ? 0 : dx, dead ? 0 : dz, dt, fly, fly && Math.abs(rise) > 0.2 ? rise * 4 * dt : 0);
+  rig.position.copy(feet); rig.rotation.set(0, yaw, 0);
+}
+
+// ------------- loop -------------
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (renderer.xr.isPresenting) handleXR(dt);
+  else if (mode === 'orbit') orbit.update();
+  else {
+    const fly = mode === 'fly';
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 1.7) * (fly ? 4 : 1) * dt;
+    let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (touch && touch.n >= 2) f = 1;
+    const sx = -Math.sin(yaw), sz = -Math.cos(yaw);
+    moveFeet((sx * f + Math.cos(yaw) * s) * sp, (sz * f - Math.sin(yaw) * s) * sp, dt, fly, fly ? ((keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0)) * sp : 0);
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+    camera.position.set(feet.x, feet.y + EYE, feet.z);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
+  const eye = new THREE.Vector3(); camera.getWorldPosition(eye);
+  if (renderer.shadowMap.enabled) { sun.target.position.set(eye.x, 0, eye.z); sun.position.copy(sun.target.position).add(sunOff); }
+  updateLabels(eye);
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+window.__dbg = { scene, camera, goView, setMode, feet, roofs, moveFeet, get yaw() { return yaw; } };
+</script>
+</body>
+</html>
